@@ -68,3 +68,6 @@ def read_issues(scan_id: int):
     return found
 from explain import router as explain_router
 app.include_router(explain_router)
+
+from verify import router as verify_router
+app.include_router(verify_router)
