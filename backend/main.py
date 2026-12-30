@@ -66,3 +66,5 @@ def read_issues(scan_id: int):
     if found is None:
         raise HTTPException(status_code=404, detail="Scan not found.")
     return found
+from explain import router as explain_router
+app.include_router(explain_router)
