@@ -4,7 +4,9 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from analyzer import run_bandit, run_radon
+from database import get_issues, get_scan, save_scan
 from github_scanner import scan_repository
+from scoring import quality_score
 
 app = FastAPI(title="Code Review Platform")
 
@@ -36,7 +38,7 @@ def analyze(request: CodeRequest):
 @app.post("/api/scans")
 def scan(request: RepoRequest):
     try:
-        return scan_repository(request.repo_url)
+        result = scan_repository(request.repo_url)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
     except HTTPError as error:
@@ -44,3 +46,23 @@ def scan(request: RepoRequest):
         raise HTTPException(status_code=502, detail=detail)
     except URLError:
         raise HTTPException(status_code=502, detail="Could not connect to GitHub.")
+
+    score = quality_score(result["issues"])
+    scan_id = save_scan(request.repo_url, result["issues"], score)
+    return {"id": scan_id, "score": score, **result}
+
+
+@app.get("/api/scans/{scan_id}")
+def read_scan(scan_id: int):
+    found = get_scan(scan_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Scan not found.")
+    return found
+
+
+@app.get("/api/scans/{scan_id}/issues")
+def read_issues(scan_id: int):
+    found = get_issues(scan_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="Scan not found.")
+    return found
