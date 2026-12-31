@@ -4,6 +4,7 @@ import urllib.request
 import zipfile
 
 from analyzer import run_bandit, run_radon
+from noise import remove_noise
 
 MAX_ZIP_BYTES = 10_000_000
 MAX_FILES = 50
@@ -37,6 +38,7 @@ def scan_repository(repo_url: str) -> dict:
         raise ValueError(f"Repository has more than {MAX_FILES} Python files.")
 
     issues, complexity, skipped = [], [], []
+    hidden = 0
 
     for item in files:
         # Remove the top folder name that GitHub adds
@@ -49,7 +51,9 @@ def scan_repository(repo_url: str) -> dict:
         try:
             code = archive.read(item).decode("utf-8")
             file_complexity = run_radon(code)
-            file_issues = run_bandit(code)
+            found = run_bandit(code)
+            file_issues = remove_noise(path, found)
+            hidden += len(found) - len(file_issues)
         except (SyntaxError, ValueError):
             skipped.append(path)
             continue
@@ -62,4 +66,5 @@ def scan_repository(repo_url: str) -> dict:
         "skipped": skipped,
         "issues": issues,
         "complexity": complexity,
+        "hidden_noise": hidden,
     }
