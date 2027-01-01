@@ -101,7 +101,7 @@ export default function App() {
       {scan && (
         <>
           <h2>Quality score: {scan.score}/100</h2>
-          <p>{scan.files_scanned} files scanned, {scan.issues.length} issues</p>
+          <p>{scan.files_scanned} files scanned, {scan.issues.length} issues, {scan.hidden_noise} test warnings hidden</p>
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
             {['ALL', 'HIGH', 'MEDIUM', 'LOW'].map((level) => (
               <option key={level}>{level}</option>
